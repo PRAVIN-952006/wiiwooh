@@ -1,0 +1,57 @@
+wiiwooh — Host Screens Design System (Issue #23)
+Designer: Pravin G (@PRAVIN-952006)
+Target Resolution: 1920x1080 (Landscape TV / Computer Display)
+Build Target: React + Tailwind CSS + Phaser
+
+1. FIGMA LINK (VIEW-ONLY — ANYONE WITH THE LINK CAN VIEW)
+https://www.figma.com/design/NSt8Ae1hl4WqTNH3x6NzV5/Untitled?node-id=3-18&t=iIlutTYjw6f7bhvo-1
+- Includes dedicated Figma Components page (buttons, cards, player chips, status pills, colour swatches, typography & spacing tokens) and full Host Screens (H1–H7 + extra states).
+
+2. COLOUR PALETTE (HEX)
+Surface & Chrome:
+- Background Canvas:     #090D1A (Deep Midnight Navy)
+- Card Surface:          #11172B
+- Elevated Surface:      #18213D
+- Hairline Border:       #26335A
+- Primary Text:          #F4F7FF
+- Muted Text:            #8C9BB8
+
+Brand & Semantic Accents:
+- Primary Accent:        #7C8CFF (Electric Periwinkle)
+- Secondary Accent:      #00E5FF (Neon Cyan)
+- Success / Ready:       #2CEAA3
+- Warning / Pending:     #FFD166
+- Danger / Kick / Error: #FF5E6C
+
+4 High-Contrast Player Colours:
+- Player 1 (Coral Blaze):   #FF5E6C
+- Player 2 (Electric Cyan): #00E5FF
+- Player 3 (Solar Gold):    #FFD166
+- Player 4 (Mint Pulse):    #2CEAA3
+
+3. FONTS (FREE-TO-USE GOOGLE FONTS — SIL OPEN FONT LICENSE 1.1)
+- Display / Headings / Countdown / Brand: Fredoka One (Regular 400)
+- UI / Labels / Cards / Buttons / Badges: Inter (Regular 400, Medium 500, SemiBold 600, Bold 700)
+- Room Codes / Live Timers / Tabular Scores: Courier Prime (Bold 700)
+
+4. SPACING SCALE (TAILWIND 4PX BASE)
+- space-1:  4px   (micro gaps)
+- space-2:  8px   (badge padding, inline icon gap)
+- space-3:  12px  (compact stack gap)
+- space-4:  16px  (standard element gap)
+- space-6:  24px  (card padding, grid gutter)
+- space-8:  32px  (section margin, outer padding)
+- space-12: 48px  (TV safe-zone outer margin)
+- space-16: 64px  (major layout separation)
+
+5. INCLUDED SCREENS (1920x1080 PNG)
+- H0-components-library.png      (Reusable components, swatches, type & spacing scale)
+- H1-create-room.png             (Landing / Create Room with QR, 4-letter code W7K9, 3-step join hint)
+- H2-lobby.png                   (Active 4-player lobby, motion ready badges, Kick, Party/Co-op, Game picker, Start)
+- H2-lobby-start-disabled.png    (Lobby with disabled Start button + explicit reason banner & P2 not ready)
+- H3-countdown.png               (3-2-1 countdown overlay with locked-in player chips)
+- H4-fruit-slash-hud.png         (Fruit Slash HUD: timer, 4 coloured player score chips, combo feedback)
+- H5-target-rush-hud.png         (Target Rush HUD: timer, 4 coloured player score chips, 4 distinct crosshairs)
+- H6-results.png                 (Ranked podium, scoreboard, Disconnected badge, Play Again / Back to Lobby)
+- H7-host-reconnecting.png       (Host reconnecting modal with attempt status & safe escape)
+- H7-host-error.png              (Host connection lost error modal with Retry / Create New Room)

@@ -1,0 +1,49 @@
+Project: wiiwooh — Browser-Based Motion Arcade (Issue #2)
+Author: Pravin G (@PRAVIN-952006)
+Design Tool: Figma (View-Only Link)
+Figma Link: https://www.figma.com/design/yY3TrQ2LcGEJUyqR6FkbHQ/Untitled?node-id=0-1&t=Iu5cFj46ys18y8qz-1
+
+========================================================================
+VARIANTS INCLUDED (ALL TRANSPARENT PNG + VECTOR SVG)
+========================================================================
+1. wiiwooh-icon.png / wiiwooh-icon.svg (512x512 px)
+   - Circular icon only: tilted smartphone motion-controller emblem with
+     dual-side kinetic motion arcs and arcade play spark inside a deep
+     midnight badge with a high-contrast outer halo.
+   - Tested and verified readable at 64x64 px on both light (#F8FAFC /
+     #FFFFFF) and dark (#0B1120 / #0F172A) backgrounds.
+
+2. wiiwooh-banner.png / wiiwooh-banner.svg (1400x420 px)
+   - Banner with short tagline: "wiiwooh" wordmark + "YOUR PHONE. YOUR ARCADE."
+     framed in a rounded midnight-navy pill with electric gradient trim
+     and subtle motion arcs on a transparent outer canvas.
+
+3. wiiwooh-combined.png / wiiwooh-combined.svg (1600x460 px)
+   - Icon and banner combined: circular motion-phone emblem anchored to
+     the left of the tagline banner for README headers and social cards.
+
+========================================================================
+COLOR PALETTE (HEX)
+========================================================================
+- Midnight Arcade Navy (Primary Surface):  #0F172A
+- Slate Midnight (Surface Highlight):      #1E293B
+- Electric Cyan (Motion Arc / Gradient 1): #22D3EE
+- Arcade Indigo (Gradient Midpoint):       #6366F1
+- Hyper Coral (Motion Arc / Gradient 3):   #F43F5E
+- Arcade Amber (Play Spark / Tagline):     #FBBF24
+- Crisp White (Phone Body / Halo / "wii"): #F8FAFC
+
+========================================================================
+FONTS USED (FREE / OPEN-SOURCE — GOOGLE FONTS / SIL OFL 1.1)
+========================================================================
+- Wordmark ("wiiwooh"): Fredoka One (Google Fonts, SIL OFL 1.1)
+  https://fonts.google.com/specimen/Fredoka
+- Tagline ("YOUR PHONE. YOUR ARCADE."): Montserrat Bold (Google Fonts, SIL OFL 1.1)
+  https://fonts.google.com/specimen/Montserrat
+
+========================================================================
+ORIGINALITY & LICENSING
+========================================================================
+- 100% original vector design created specifically for wiiwooh.
+- Contains zero Nintendo, Wii, or third-party trademarked assets/logos.
+- See LICENSE-ASSETS.md in this folder for full file-by-file licensing.

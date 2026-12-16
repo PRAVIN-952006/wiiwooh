@@ -93,7 +93,7 @@ export function registerHandlers(io: Server, rooms: Rooms) {
       if (!r.ok) return reply(ack, r);
       if (r.previousSocketId && r.previousSocketId !== socket.id) {
         const oldSocket = io.sockets.sockets.get(r.previousSocketId);
-        if (oldSocket && oldSocket.data.playerId === r.player.id) {
+        if (oldSocket && oldSocket.data.roomCode === room.code && oldSocket.data.playerId === r.player.id) {
           oldSocket.leave(room.code);
           delete oldSocket.data.roomCode;
           delete oldSocket.data.playerId;

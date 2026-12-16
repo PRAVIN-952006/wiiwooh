@@ -68,7 +68,9 @@ export class Rooms {
   }
 }
 
-export type JoinResult = { ok: true; player: Player } | { ok: false; error: string };
+export type JoinResult =
+  | { ok: true; player: Player; previousSocketId?: string | null }
+  | { ok: false; error: string };
 
 export function joinRoom(room: Room, input: Pick<PlayerJoin, "name" | "color" | "token">, socketId: string): JoinResult {
   const all = [...room.players.values()];
@@ -76,11 +78,12 @@ export function joinRoom(room: Room, input: Pick<PlayerJoin, "name" | "color" | 
     const existing = all.find((p) => p.token === input.token);
     if (existing) {
       // reclaim own slot (any phase; stays out of a running round)
+      const previousSocketId = existing.socketId;
       clearTimeout(existing.holdTimer);
       existing.holdTimer = undefined;
       existing.connected = true;
       existing.socketId = socketId;
-      return { ok: true, player: existing };
+      return { ok: true, player: existing, previousSocketId };
     }
   }
   if (room.phase !== "lobby") return { ok: false, error: "game_in_progress" };

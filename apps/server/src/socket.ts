@@ -91,6 +91,14 @@ export function registerHandlers(io: Server, rooms: Rooms) {
       if (!room) return reply(ack, { ok: false, error: "room_not_found" });
       const r = joinRoom(room, p.data, socket.id);
       if (!r.ok) return reply(ack, r);
+      if (r.previousSocketId && r.previousSocketId !== socket.id) {
+        const oldSocket = io.sockets.sockets.get(r.previousSocketId);
+        if (oldSocket && oldSocket.data.playerId === r.player.id) {
+          oldSocket.leave(room.code);
+          delete oldSocket.data.roomCode;
+          delete oldSocket.data.playerId;
+        }
+      }
       socket.data.roomCode = room.code;
       socket.data.playerId = r.player.id;
       socket.join(room.code);

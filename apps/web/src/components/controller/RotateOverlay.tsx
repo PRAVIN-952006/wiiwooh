@@ -1,4 +1,4 @@
-import { WiiwoohLogoMark } from "./ControllerShell";
+import { WiiwoohLogoMark, WiiwoohTagline } from "./ControllerShell";
 
 export interface RotateOverlayProps {
   /** Force the overlay visible regardless of viewport orientation (used in dev preview). */
@@ -13,14 +13,17 @@ export function RotateOverlay({ forceVisible = false }: RotateOverlayProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Rotate your phone to landscape"
-      className={`${visibilityClass} fixed inset-0 z-50 h-dvh w-screen flex-col items-center justify-between overflow-hidden bg-bg px-6 py-8 text-ink select-none`}
+      className={`${visibilityClass} fixed inset-0 z-50 h-dvh w-screen flex-col items-center justify-between overflow-hidden bg-[#0D1117] px-6 py-8 text-ink select-none`}
     >
-      <div className="flex items-center gap-2">
-        <WiiwoohLogoMark />
-        <span className="font-sans text-base font-bold tracking-tight text-ink">wiiwooh</span>
+      <div className="flex flex-col items-center gap-1">
+        <div className="flex items-center gap-2">
+          <WiiwoohLogoMark size="md" />
+          <span className="font-sans text-lg font-bold tracking-tight text-ink">wiiwooh</span>
+        </div>
+        <WiiwoohTagline />
       </div>
 
-      <div className="flex w-full max-w-xs flex-col items-center rounded-2xl border border-white/10 bg-surface/90 px-6 py-8 text-center shadow-[0_20px_50px_rgba(0,0,0,0.6)]">
+      <div className="flex w-full max-w-xs flex-col items-center rounded-2xl border border-[#232842] bg-[#121526] px-6 py-8 text-center shadow-[0_20px_50px_rgba(0,0,0,0.6)]">
         <svg
           viewBox="0 0 180 120"
           className="mb-5 h-28 w-44"

@@ -9,7 +9,7 @@ export interface ControllerShellProps {
 }
 
 export function WiiwoohLogoMark({ size = "sm" }: { size?: "sm" | "md" }) {
-  const dim = size === "md" ? "h-8 w-8" : "h-6 w-6";
+  const dim = size === "md" ? "h-8 w-8" : "h-5 w-5 md:h-6 md:w-6";
   return (
     <img
       src={wiiwoohIconUrl}
@@ -23,16 +23,16 @@ export function WiiwoohLogoMark({ size = "sm" }: { size?: "sm" | "md" }) {
 export function WiiwoohTagline({ className = "" }: { className?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 font-sans text-xs sm:text-[13px] font-semibold tracking-wide text-[#7D859E] ${className}`}
+      className={`inline-flex items-center gap-1 md:gap-1.5 font-sans text-[11px] md:text-[13px] font-semibold tracking-wide text-muted ${className}`}
     >
       <span>
-        Swing<span className="text-[#10CCA9]">.</span>
+        Swing<span className="text-accent">.</span>
       </span>
       <span>
-        Tilt<span className="text-[#10CCA9]">.</span>
+        Tilt<span className="text-accent">.</span>
       </span>
       <span>
-        Play<span className="text-[#10CCA9]">.</span>
+        Play<span className="text-accent">.</span>
       </span>
     </span>
   );
@@ -41,7 +41,7 @@ export function WiiwoohTagline({ className = "" }: { className?: string }) {
 function GripRail() {
   return (
     <div
-      className="hidden sm:flex w-4 shrink-0 flex-col items-center justify-center gap-1.5 rounded-full border border-[#232842] bg-[#0D1117]/80 py-3"
+      className="hidden sm:flex w-4 shrink-0 flex-col items-center justify-center gap-1.5 rounded-full border border-white/10 bg-recess py-3"
       aria-hidden="true"
     >
       {Array.from({ length: 10 }).map((_, idx) => (
@@ -58,29 +58,29 @@ export function ControllerShell({
   children,
 }: ControllerShellProps) {
   return (
-    <div className="flex h-dvh w-screen items-center justify-center overflow-hidden bg-[#0D1117] p-2 sm:p-3 text-ink select-none">
-      <div className="flex h-full max-h-[374px] w-full max-w-[828px] flex-col rounded-2xl border border-[#232842] bg-[#121526] px-3.5 py-2.5 shadow-[0_18px_50px_rgba(0,0,0,0.55)]">
-        <header className="mb-2.5 flex shrink-0 items-center justify-between gap-3 px-2">
-          <div className="flex min-w-0 items-center gap-4 sm:gap-6">
-            <div className="flex shrink-0 items-center gap-2">
+    <div className="flex h-dvh w-screen items-center justify-center overflow-hidden bg-bg p-2 sm:p-3 text-ink select-none">
+      <div className="flex h-full max-h-[374px] w-full max-w-[828px] flex-col rounded-2xl border border-white/10 bg-surface px-3 py-2 md:px-3.5 md:py-2.5 shadow-[0_18px_50px_rgba(0,0,0,0.55)]">
+        <header className="mb-2 md:mb-2.5 flex shrink-0 items-center justify-between gap-2 md:gap-3 px-1 md:px-2">
+          <div className="flex min-w-0 items-center gap-2.5 md:gap-5">
+            <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
               <WiiwoohLogoMark />
-              <span className="font-sans text-sm sm:text-base font-bold tracking-tight text-ink">
+              <span className="font-sans text-sm md:text-base font-bold tracking-tight text-ink">
                 wiiwooh
               </span>
             </div>
-            <h1 className="truncate font-sans text-sm sm:text-base font-bold uppercase tracking-wide text-ink">
+            <h1 className="truncate font-sans text-xs md:text-base font-bold uppercase tracking-wide text-ink">
               {title}
             </h1>
             {tagline && <WiiwoohTagline className="hidden sm:inline-flex shrink-0" />}
           </div>
-          <span className="shrink-0 font-mono text-[11px] sm:text-xs font-bold uppercase tracking-widest text-[#7D859E]">
+          <span className="shrink-0 font-mono text-[10px] md:text-xs font-bold uppercase tracking-wider md:tracking-widest text-muted">
             {stepLabel}
           </span>
         </header>
 
         <div className="flex min-h-0 flex-1 items-stretch gap-2">
           <GripRail />
-          <main className="flex min-h-0 flex-1 flex-col rounded-xl border border-[#232842] bg-[#0D1117]/90 px-3.5 py-3 sm:px-5 sm:py-3.5">
+          <main className="flex min-h-0 flex-1 flex-col rounded-xl border border-white/10 bg-recess px-3.5 py-3 sm:px-5 sm:py-3.5">
             {children}
           </main>
           <GripRail />

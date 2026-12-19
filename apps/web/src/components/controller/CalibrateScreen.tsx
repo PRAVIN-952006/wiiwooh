@@ -50,7 +50,7 @@ export function CalibrateScreen({
                   <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none">
                     <path
                       d="M6 12.5L10.2 16.7L18 8.5"
-                      stroke="#0e111b"
+                      stroke="var(--color-bg)"
                       strokeWidth="3"
                       strokeLinecap="round"
                       strokeLinejoin="round"

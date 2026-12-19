@@ -35,7 +35,7 @@ const COLOR_META: Record<PlayerColor, { slot: string; label: string }> = {
 };
 
 function PlayerShape({ color, selected }: { color: PlayerColor; selected: boolean }) {
-  const fill = selected ? "#0e111b" : PLAYER_HEX[color];
+  const fill = selected ? "var(--color-bg)" : PLAYER_HEX[color];
   if (color === "sky") {
     return (
       <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden="true">
@@ -138,7 +138,7 @@ export function JoinScreen({
                       key={i}
                       className={`flex min-h-[52px] items-center justify-center rounded-xl border-2 bg-bg font-mono text-2xl font-bold tracking-wider transition-colors ${
                         isActive
-                          ? "border-[#14d9b5] text-ink shadow-[0_0_12px_rgba(20,217,181,0.3)]"
+                          ? "border-accent text-ink shadow-[0_0_12px_rgba(124,140,255,0.35)]"
                           : char
                             ? "border-white/25 text-ink"
                             : "border-white/10 text-muted/40"

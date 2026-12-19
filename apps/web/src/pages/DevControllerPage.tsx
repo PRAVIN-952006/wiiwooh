@@ -131,17 +131,17 @@ export default function DevControllerPage() {
       {!hideControls && (
         <aside className="fixed bottom-2.5 right-2.5 z-[60] flex flex-col items-end gap-1.5">
           {panelOpen && (
-            <div className="w-[300px] max-w-[92vw] rounded-xl border border-white/15 bg-surface/95 p-3 shadow-2xl backdrop-blur">
-              <div className="mb-2 flex items-center justify-between">
+            <div className="max-h-[calc(100dvh-76px)] w-[320px] max-w-[92vw] overflow-y-auto rounded-xl border border-white/15 bg-surface/95 p-3 shadow-2xl backdrop-blur">
+              <div className="mb-1 flex items-center justify-between gap-2">
                 <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-accent">
                   Dev Controller States
                 </span>
-                <label className="flex cursor-pointer items-center gap-1.5 font-mono text-[10px] text-muted">
+                <label className="flex min-h-[48px] min-w-[48px] cursor-pointer items-center gap-1.5 px-1 font-mono text-[10px] text-muted">
                   <input
                     type="checkbox"
                     checked={withTakenColors}
                     onChange={(e) => setWithTakenColors(e.target.checked)}
-                    className="accent-accent"
+                    className="h-4 w-4 accent-accent"
                   />
                   Taken colours
                 </label>
@@ -153,7 +153,7 @@ export default function DevControllerPage() {
                     key={s.id}
                     type="button"
                     onClick={() => selectState(s.id)}
-                    className={`min-h-[36px] cursor-pointer rounded-lg border px-2 py-1 text-left font-mono text-[10px] font-semibold transition ${
+                    className={`min-h-[48px] min-w-[48px] cursor-pointer rounded-lg border px-2.5 py-2 text-left font-mono text-[11px] font-semibold transition ${
                       activeState === s.id
                         ? "border-accent bg-accent/25 text-ink"
                         : "border-white/10 bg-bg/80 text-muted hover:text-ink"
@@ -164,7 +164,7 @@ export default function DevControllerPage() {
                 ))}
               </div>
 
-              <div className="mt-2 truncate rounded-md bg-bg px-2 py-1 font-mono text-[10px] text-[#14d9b5]">
+              <div className="mt-2 truncate rounded-md bg-bg px-2 py-1.5 font-mono text-[10px] text-accent">
                 {lastEvent}
               </div>
             </div>

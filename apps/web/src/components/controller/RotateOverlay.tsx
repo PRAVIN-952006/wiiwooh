@@ -13,7 +13,7 @@ export function RotateOverlay({ forceVisible = false }: RotateOverlayProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Rotate your phone to landscape"
-      className={`${visibilityClass} fixed inset-0 z-50 h-dvh w-screen flex-col items-center justify-between overflow-hidden bg-[#0D1117] px-6 py-8 text-ink select-none`}
+      className={`${visibilityClass} fixed inset-0 z-50 h-dvh w-screen flex-col items-center justify-between overflow-hidden bg-bg px-6 py-8 text-ink select-none`}
     >
       <div className="flex flex-col items-center gap-1">
         <div className="flex items-center gap-2">
@@ -23,7 +23,7 @@ export function RotateOverlay({ forceVisible = false }: RotateOverlayProps) {
         <WiiwoohTagline />
       </div>
 
-      <div className="flex w-full max-w-xs flex-col items-center rounded-2xl border border-[#232842] bg-[#121526] px-6 py-8 text-center shadow-[0_20px_50px_rgba(0,0,0,0.6)]">
+      <div className="flex w-full max-w-xs flex-col items-center rounded-2xl border border-white/10 bg-surface px-6 py-8 text-center shadow-[0_20px_50px_rgba(0,0,0,0.6)]">
         <svg
           viewBox="0 0 180 120"
           className="mb-5 h-28 w-44"
@@ -37,22 +37,22 @@ export function RotateOverlay({ forceVisible = false }: RotateOverlayProps) {
             width="42"
             height="72"
             rx="9"
-            stroke="#2a324d"
+            stroke="var(--color-wash)"
             strokeWidth="3.5"
-            fill="#121624"
+            fill="var(--color-recess)"
           />
-          <rect x="24" y="29" width="26" height="44" rx="3" fill="#1b2236" />
+          <rect x="24" y="29" width="26" height="44" rx="3" fill="var(--color-pill)" />
 
           {/* Curved rotation arrow */}
           <path
             d="M68 24C92 22 108 32 116 48"
-            stroke="#14d9b5"
+            stroke="var(--color-accent)"
             strokeWidth="4"
             strokeLinecap="round"
           />
           <path
             d="M104 45L117 50L121 37"
-            stroke="#14d9b5"
+            stroke="var(--color-accent)"
             strokeWidth="4"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -65,18 +65,18 @@ export function RotateOverlay({ forceVisible = false }: RotateOverlayProps) {
             width="86"
             height="46"
             rx="10"
-            stroke="#f2f4f8"
+            stroke="var(--color-ink)"
             strokeWidth="3.5"
-            fill="#0e111b"
+            fill="var(--color-bg)"
           />
-          <rect x="86" y="79" width="16" height="5" rx="2.5" fill="#f2f4f8" />
-          <rect x="108" y="68" width="24" height="26" rx="4" fill="#1b2236" />
-          <circle cx="147" cy="81" r="8" fill="#14d9b5" />
+          <rect x="86" y="79" width="16" height="5" rx="2.5" fill="var(--color-ink)" />
+          <rect x="108" y="68" width="24" height="26" rx="4" fill="var(--color-pill)" />
+          <circle cx="147" cy="81" r="8" fill="var(--color-accent)" />
 
           {/* Subtle motion arc beneath */}
           <path
             d="M62 102C84 114 128 116 156 104"
-            stroke="#14d9b5"
+            stroke="var(--color-accent)"
             strokeWidth="2.5"
             strokeLinecap="round"
           />

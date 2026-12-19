@@ -30,7 +30,7 @@ const STATE_CONFIG: Record<MotionPermissionStatus, StateConfig> = {
     badgeDotClass: "bg-muted",
     heading: "ENABLE MOTION",
     body: "Your phone's tilt and swings become game moves. Tap the trigger, then choose Allow.",
-    ringColor: "#7c8cff",
+    ringColor: "var(--color-accent)",
   },
   granted: {
     badge: "MOTION ENABLED",
@@ -60,7 +60,7 @@ const STATE_CONFIG: Record<MotionPermissionStatus, StateConfig> = {
     badgeDotClass: "bg-muted",
     heading: "NO MOTION DATA",
     body: "Keep this page open and move your phone gently. If there's still no signal, reload and retry.",
-    ringColor: "#7c8cff",
+    ringColor: "var(--color-accent)",
     helpNote: "Make sure you opened the page over HTTPS and your phone is not in power-saving sensor lock.",
   },
 };

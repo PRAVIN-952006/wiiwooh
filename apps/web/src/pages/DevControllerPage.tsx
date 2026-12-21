@@ -76,6 +76,8 @@ export default function DevControllerPage() {
   });
 
   const hideBar = shouldHideDevBar();
+  const [barOpen, setBarOpen] = useState<boolean>(() => !hideBar);
+  const activeLabel = STATES.find((item) => item.id === state)?.label ?? state;
 
   const openSettingsFrom = (source: DevState) => {
     setReturnState(source);
@@ -216,27 +218,44 @@ export default function DevControllerPage() {
 
       <RotateOverlay forceShow={state === "rotate"} />
 
-      {/* Compact Dev State Switcher */}
+      {/* Collapsible Dev State Switcher */}
       {!hideBar && (
-        <div className="fixed bottom-1.5 left-1/2 z-[60] flex max-w-[98vw] -translate-x-1/2 flex-wrap items-center justify-center gap-1 rounded-xl border border-[#232842] bg-[#0a0d14]/90 px-2 py-1 backdrop-blur">
-          {STATES.map((item) => (
+        barOpen ? (
+          <div className="fixed bottom-1.5 left-1/2 z-[60] flex max-w-[98vw] -translate-x-1/2 flex-wrap items-center justify-center gap-1 rounded-xl border border-[#232842] bg-[#0a0d14]/90 px-2 py-1 backdrop-blur">
+            {STATES.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setState(item.id)}
+                className={`rounded-lg px-2 py-1 font-mono text-[10px] font-bold transition-colors ${
+                  state === item.id
+                    ? "bg-accent text-white"
+                    : "bg-recess text-muted hover:text-ink"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+            <span className="ml-1 hidden font-mono text-[10px] text-[#14d9b5] md:inline">
+              {lastEvent}
+            </span>
             <button
-              key={item.id}
               type="button"
-              onClick={() => setState(item.id)}
-              className={`rounded-lg px-2 py-1 font-mono text-[10px] font-bold transition-colors ${
-                state === item.id
-                  ? "bg-accent text-white"
-                  : "bg-recess text-muted hover:text-ink"
-              }`}
+              onClick={() => setBarOpen(false)}
+              className="rounded-lg border border-[#232842] bg-bg px-2 py-1 font-mono text-[10px] font-bold text-muted transition-colors hover:text-ink"
             >
-              {item.label}
+              Hide
             </button>
-          ))}
-          <span className="ml-1 hidden font-mono text-[10px] text-[#14d9b5] md:inline">
-            {lastEvent}
-          </span>
-        </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setBarOpen(true)}
+            className="fixed right-2 bottom-1.5 z-[60] rounded-lg border border-[#232842] bg-[#0a0d14]/90 px-2.5 py-1 font-mono text-[10px] font-bold text-ink backdrop-blur transition-colors hover:border-accent"
+          >
+            Dev: {activeLabel}
+          </button>
+        )
       )}
     </div>
   );

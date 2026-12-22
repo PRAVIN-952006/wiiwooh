@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import PhaserGame from "../games/PhaserGame";
-import type { ScenePlayer } from "../games/scenes/PlaceholderScene";
+import type { SceneKey, ScenePlayer, SceneScore } from "../games/types";
 import { inputAdapter } from "../games/systems/InputAdapter";
 
 const PLAYERS: ScenePlayer[] = [
@@ -11,6 +11,8 @@ const PLAYERS: ScenePlayer[] = [
 ];
 
 const clamp = (v: number) => Math.max(-1, Math.min(1, v));
+
+const SCENE_KEYS: Record<string, SceneKey> = { p: "Placeholder", f: "FruitSlash", t: "TargetRush" };
 
 export default function DevMockPage() {
   const [active, setActive] = useState(0);
@@ -25,7 +27,9 @@ export default function DevMockPage() {
     seqs.current.set(id, n);
     return n;
   };
-
+  const [scene, setScene] = useState<SceneKey>("Placeholder");
+  const [result, setResult] = useState("");
+  const onRoundEnd = useCallback((s: SceneScore[]) => setResult(JSON.stringify(s)), []);
   useEffect(() => {
     inputAdapter.reset();
 
@@ -33,7 +37,12 @@ export default function DevMockPage() {
     const tick = setInterval(() => inputAdapter.pushPointer({ playerId: activeId(), ...ptr.current }), 33);
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key >= "1" && e.key <= "4") {
+      const next = SCENE_KEYS[e.key.toLowerCase()];
+      if (next) {
+      setScene(next);
+      setResult("");
+      } else if (e.key >= "1" && e.key <= "4") {
+      
         activeRef.current = Number(e.key) - 1;
         setActive(activeRef.current);
       } else if (e.code === "Space") {
@@ -65,9 +74,11 @@ export default function DevMockPage() {
 
   return (
     <div className="relative h-screen w-screen cursor-none" onPointerMove={onMove} onPointerDown={onFire}>
-      <PhaserGame players={PLAYERS} />
+      <PhaserGame players={PLAYERS} scene= {scene} durationMs= {10_000} onRoundEnd= {onRoundEnd} />
       <div className="pointer-events-none absolute left-6 top-6 rounded-xl bg-surface/90 px-4 py-3 text-sm text-muted">
         <span className="font-pixel text-xs text-ink">MOCK</span> · controlling{" "}
+        <div className="mt-1">P / F / T = Placeholder / Fruit Slash / Target Rush · scene: {scene}</div>
+        {result && <div className="mt-1">round ended: {result}</div>}
         <b style={{ color: PLAYERS[active].color }}>{PLAYERS[active].name}</b>
         <div className="mt-1">mouse = aim · click = fire · space = swing · 1–4 = switch player</div>
       </div>

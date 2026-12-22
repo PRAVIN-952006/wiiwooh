@@ -1,8 +1,8 @@
 import Phaser from "phaser";
 import { inputAdapter } from "../systems/InputAdapter";
 
-export type ScenePlayer = { id: string; name: string; color: string };
-
+import type { ScenePlayer } from "../types";
+export type { ScenePlayer };
 type Flash = { x: number; y: number; color: number; until: number; angle?: number };
 
 export class PlaceholderScene extends Phaser.Scene {

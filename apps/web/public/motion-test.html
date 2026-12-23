@@ -1,66 +1,171 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Motion test</title>
-  <style>
-    body { font-family: system-ui; padding: 16px; font-size: 18px; }
-    button { font-size: 20px; padding: 12px 20px; }
-    pre { background: #eee; padding: 12px; }
-  </style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Motion recorder</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, sans-serif; margin: 0 auto; padding: 16px; max-width: 640px; }
+  button, select, input { font: inherit; font-size: 18px; padding: 10px; }
+  label { display: block; margin: 8px 0; }
+  label input, label select { display: block; width: 100%; box-sizing: border-box; }
+  button { margin: 4px 4px 4px 0; }
+  pre { border: 1px solid; padding: 12px; overflow-x: auto; }
+  #now { font-size: 24px; font-weight: 700; min-height: 1.4em; }
+</style>
 </head>
 <body>
-  <p>Secure context: <b id="secure"></b></p>
-  <button id="btn">Enable Motion</button>
-  <p>Status: <b id="status">not requested</b></p>
-  <ul>
-  <li><b>alpha</b> (0 to 360): turn around the axis coming out of the screen, like spinning a flat phone on a table.</li>
-  <li><b>beta</b> (-180 to 180): front-back tilt, measured with the phone in portrait.</li>
-  <li><b>gamma</b> (-90 to 90): left-right tilt, measured with the phone in portrait.</li>
-  <li><b>rotA / rotB / rotG</b>: how fast the phone is rotating (degrees per second). 0 when still.</li>
-</ul>
-<p>In landscape, beta and gamma swap roles.</p>
-  <pre id="out">waiting...</pre>
+<h1>Motion recorder</h1>
+<p>Records raw sensor values only. Export before you close or reload the page.</p>
 
-  <script>
-    const $ = (id) => document.getElementById(id);
-    $("secure").textContent = window.isSecureContext;
+<label>Device make and model <input id="device" /></label>
+<label>OS and version <input id="os" /></label>
+<label>Battery saver <select id="saver"><option>unknown</option><option>off</option><option>on</option></select></label>
+<label>Rotation lock <select id="lock"><option>unknown</option><option>off</option><option>on</option></select></label>
+<label>Grip ID <input id="grip" value="landscape-A" /></label>
+<label>How you hold it <input id="gripText" value="Landscape, screen faces me, back faces laptop, charging port on my right" /></label>
 
-    const data = { alpha: 0, beta: 0, gamma: 0, rotA: 0, rotB: 0, rotG: 0, orientEvents: 0, motionEvents: 0 };
+<button id="enable">1. Enable sensors</button>
+<button id="start" disabled>2. Start recording</button>
+<button id="stop" disabled>Stop</button>
+<button id="export" disabled>Export CSV</button>
 
-    function start() {
-      addEventListener("deviceorientation", (e) => {
-        data.alpha = e.alpha?.toFixed(1);
-        data.beta = e.beta?.toFixed(1);
-        data.gamma = e.gamma?.toFixed(1);
-        data.orientEvents++;
-      });
-      addEventListener("devicemotion", (e) => {
-        const r = e.rotationRate || {};
-        data.rotA = r.alpha?.toFixed(0);
-        data.rotB = r.beta?.toFixed(0);
-        data.rotG = r.gamma?.toFixed(0);
-        data.motionEvents++;
-      });
-      setInterval(() => ($("out").textContent = JSON.stringify(data, null, 2)), 100);
-    }
+<label>Movement
+  <select id="phase">
+    <option>neutral_hold</option><option>left_slow</option><option>left_fast</option>
+    <option>right_slow</option><option>right_fast</option><option>up_slow</option><option>up_fast</option>
+    <option>down_slow</option><option>down_fast</option><option>swing</option>
+    <option>ordinary_aiming</option><option>still_10s</option>
+  </select>
+</label>
+<button id="begin" disabled>Mark start (3 s countdown)</button>
+<button id="end" disabled>Mark end</button>
+<p id="now"></p>
+<pre id="out">Not enabled</pre>
 
-    $("btn").onclick = async () => {
-      try {
-        // iOS: must be called directly inside the tap handler
-        if (typeof DeviceOrientationEvent.requestPermission === "function") {
-          const o = await DeviceOrientationEvent.requestPermission();
-          const m = await DeviceMotionEvent.requestPermission();
-          $("status").textContent = `orientation: ${o}, motion: ${m}`;
-          if (o !== "granted" || m !== "granted") return;
-        } else {
-          $("status").textContent = "no permission needed";
-        }
-        start();
-      } catch (err) {
-        $("status").textContent = "error: " + err.message;
-      }
-    };
-  </script>
+<script>
+const $ = (id) => document.getElementById(id);
+const COLS = ["type","session_id","event_ts","handler_ts","alpha","beta","gamma","absolute",
+  "rr_alpha","rr_beta","rr_gamma","interval","acc_x","acc_y","acc_z","accg_x","accg_y","accg_z",
+  "screen_angle","window_orientation","phase","grip_id","note"];
+let rows = [], recording = false, session = "", phase = "", last = {}, latest = {}, count = {}, gaps = 0, missing = 0, countdown;
+const perm = { orientation: "not requested", motion: "not requested" };
+
+const val = (v) => (v === undefined || v === null ? "null" : v);
+function add(type, fields = {}) {
+  if (!recording) return;
+  rows.push({ type, session_id: session, handler_ts: performance.now(),
+    screen_angle: val(screen.orientation?.angle), window_orientation: val(window.orientation),
+    phase, grip_id: $("grip").value, ...fields });
+}
+
+function sensor(type, e, fields) {
+  const now = performance.now();
+  if (recording && last[type] !== undefined && now - last[type] > 200) {
+    gaps++;
+    add("gap", { note: `${type} ${(now - last[type]).toFixed(1)} ms` });
+  }
+  last[type] = now;
+  count[type] = (count[type] || 0) + 1;
+  latest[type] = fields;
+  if (recording && Object.values(fields).includes("null")) missing++;
+  add(type, { event_ts: e.timeStamp, handler_ts: now, ...fields });
+}
+
+addEventListener("deviceorientation", (e) => sensor("orientation", e,
+  { alpha: val(e.alpha), beta: val(e.beta), gamma: val(e.gamma), absolute: val(e.absolute) }));
+
+addEventListener("devicemotion", (e) => {
+  const r = e.rotationRate, a = e.acceleration, g = e.accelerationIncludingGravity;
+  sensor("motion", e, {
+    rr_alpha: val(r?.alpha), rr_beta: val(r?.beta), rr_gamma: val(r?.gamma), interval: val(e.interval),
+    acc_x: val(a?.x), acc_y: val(a?.y), acc_z: val(a?.z),
+    accg_x: val(g?.x), accg_y: val(g?.y), accg_z: val(g?.z) });
+});
+
+document.addEventListener("visibilitychange", () => {
+  add("visibility", { note: document.visibilityState });
+  last = {};
+});
+
+// iOS needs both requests made directly inside the tap
+async function ask(Type) {
+  if (!window.isSecureContext) return "blocked: not a secure context";
+  if (!Type) return "unsupported";
+  if (!Type.requestPermission) return "no prompt needed";
+  try { return await Type.requestPermission(); } catch (err) { return "error: " + err.message; }
+}
+$("enable").onclick = async () => {
+  [perm.orientation, perm.motion] = await Promise.all(
+    [ask(window.DeviceOrientationEvent), ask(window.DeviceMotionEvent)]);
+  $("start").disabled = false;
+};
+
+function setRecording(on) {
+  recording = on;
+  $("start").disabled = on;
+  for (const id of ["stop", "begin", "end"]) $(id).disabled = !on;
+  $("export").disabled = on || !rows.length;
+}
+$("start").onclick = () => {
+  if (rows.length && !confirm("Discard the previous recording?")) return;
+  rows = []; last = {}; phase = ""; gaps = 0; missing = 0;
+  session = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  setRecording(true);
+  add("meta", { note: JSON.stringify({
+    device: $("device").value, os: $("os").value, browser: navigator.userAgent,
+    screen: [screen.width, screen.height, devicePixelRatio],
+    secureContext: window.isSecureContext, permissions: perm,
+    batterySaver: $("saver").value, rotationLock: $("lock").value,
+    gripText: $("gripText").value, wallClockMs: Date.now() }) });
+};
+$("stop").onclick = () => {
+  clearInterval(countdown);
+  add("stop");
+  setRecording(false);
+  $("now").textContent = "Stopped. Export now.";
+};
+$("begin").onclick = () => {
+  clearInterval(countdown);
+  let n = 3;
+  $("now").textContent = `Get ready: ${n}`;
+  countdown = setInterval(() => {
+    if (--n > 0) return ($("now").textContent = `Get ready: ${n}`);
+    clearInterval(countdown);
+    phase = $("phase").value;
+    add("marker", { note: "start" });
+    $("now").textContent = `Recording: ${phase}`;
+    navigator.vibrate?.(100);
+  }, 1000);
+};
+$("end").onclick = () => {
+  clearInterval(countdown);
+  add("marker", { note: "end" });
+  phase = "";
+  $("now").textContent = "Marked end";
+};
+
+$("export").onclick = () => {
+  const cell = (v) => {
+    const s = v === undefined ? "" : String(v);
+    return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+  };
+  const csv = [COLS.join(","), ...rows.map((r) => COLS.map((c) => cell(r[c])).join(","))].join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = `motion-${session}.csv`;
+  a.click();
+};
+
+addEventListener("beforeunload", (e) => { if (rows.length) e.preventDefault(); });
+
+setInterval(() => {
+  $("out").textContent = JSON.stringify({
+    secureContext: window.isSecureContext, permissions: perm,
+    screenAngle: screen.orientation?.angle, events: count,
+    recordedRows: rows.length, gapsOver200ms: gaps, eventsWithNull: missing, latest }, null, 2);
+}, 250);
+</script>
 </body>
 </html>

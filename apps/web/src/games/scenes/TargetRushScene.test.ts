@@ -46,6 +46,7 @@ vi.mock("phaser", () => {
   };
 });
 
+import { GameResult } from "@wiiwooh/shared";
 import { inputAdapter } from "../systems/InputAdapter";
 import type { ScenePlayer, SceneScore } from "../types";
 import {
@@ -65,8 +66,11 @@ import {
   formatCountdown,
   formatPlayerStats,
   formatPodiumSubtitle,
+  getPlayerShape,
+  getPlayerShapeGlyph,
   isInsideMockOverlay,
   parseHexColor,
+  prefersReducedMotion,
   resolveShotHit,
   rollTargetKind,
   toScreenPoint,
@@ -445,5 +449,23 @@ describe("TargetRushScene lifecycle & 4-player gameplay", () => {
     scene.init();
     scene.create();
     expect(scene.time.addEvent).toHaveBeenCalledTimes(2);
+  });
+
+  it("assigns distinct colorblind-safe shapes, respects reduced-motion, and matches shared GameResult schema", () => {
+    const shapes = [0, 1, 2, 3].map((i) => getPlayerShape(i));
+    expect(new Set(shapes).size).toBe(4);
+    expect(shapes.map(getPlayerShapeGlyph)).toEqual(["●", "▲", "◆", "■"]);
+    expect(typeof prefersReducedMotion()).toBe("boolean");
+
+    const { scene, onRoundEnd, timers } = createHarnessScene(fourPlayers, 10_000);
+    scene.init();
+    scene.create();
+    timers[1].callback?.();
+
+    const emitted = onRoundEnd.mock.calls[0]?.[0] ?? [];
+    const parsed = GameResult.safeParse({
+      results: emitted.map((s) => ({ playerId: s.playerId, score: s.score, disconnected: false })),
+    });
+    expect(parsed.success).toBe(true);
   });
 });

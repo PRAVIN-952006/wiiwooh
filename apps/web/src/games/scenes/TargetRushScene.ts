@@ -4,6 +4,32 @@ import type { ScenePlayer, SceneScore } from "../types";
 import { GameScene } from "./GameScene";
 
 export type TargetKind = "normal" | "bonus" | "penalty";
+export type PlayerShape = "circle" | "triangle" | "diamond" | "square";
+
+const PLAYER_SHAPES: readonly PlayerShape[] = ["circle", "triangle", "diamond", "square"];
+const PLAYER_SHAPE_GLYPHS: Record<PlayerShape, string> = {
+  circle: "●",
+  triangle: "▲",
+  diamond: "◆",
+  square: "■",
+};
+
+export function getPlayerShape(index: number): PlayerShape {
+  const normalized = ((Math.trunc(index) % PLAYER_SHAPES.length) + PLAYER_SHAPES.length) % PLAYER_SHAPES.length;
+  return PLAYER_SHAPES[normalized];
+}
+
+export function getPlayerShapeGlyph(shape: PlayerShape): string {
+  return PLAYER_SHAPE_GLYPHS[shape];
+}
+
+export function prefersReducedMotion(): boolean {
+  try {
+    return typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+  } catch {
+    return false;
+  }
+}
 
 export interface ScreenPoint {
   x: number;
@@ -65,12 +91,14 @@ interface ActiveTarget {
 
 interface ReticleView {
   playerId: string;
+  shape: PlayerShape;
   colorHex: string;
   colorInt: number;
   graphics: Phaser.GameObjects.Graphics;
   tag: Phaser.GameObjects.Text;
   x: number;
   y: number;
+  hasPos: boolean;
   recoil: number;
   lockLerp: number;
   visible: boolean;
@@ -578,6 +606,8 @@ export class TargetRushScene extends GameScene {
     const cardY = H - cardH - 16;
 
     players.forEach((player, idx) => {
+      const shape = getPlayerShape(idx);
+      const shapeGlyph = getPlayerShapeGlyph(shape);
       const colorInt = parseHexColor(player.color);
       this.scores.set(player.id, 0);
       this.streaks.set(player.id, 0);
@@ -590,7 +620,7 @@ export class TargetRushScene extends GameScene {
       this.drawScoreCardBg(bg, boxX, cardY, cardW, cardH, colorInt, false, false);
 
       const nameText = this.add
-        .text(boxX + 14, cardY + 11, `● ${player.name}`, {
+        .text(boxX + 14, cardY + 11, `${shapeGlyph} ${player.name}`, {
           fontFamily: "system-ui, -apple-system, sans-serif",
           fontSize: "14px",
           fontStyle: "bold",
@@ -644,7 +674,7 @@ export class TargetRushScene extends GameScene {
 
       const reticleGraphics = this.add.graphics().setDepth(55);
       const reticleTag = this.add
-        .text(W * 0.5, H * 0.5, player.name, {
+        .text(W * 0.5, H * 0.5, `${shapeGlyph} ${player.name}`, {
           fontFamily: "system-ui, -apple-system, sans-serif",
           fontSize: "11px",
           fontStyle: "bold",
@@ -658,12 +688,14 @@ export class TargetRushScene extends GameScene {
 
       this.reticles.set(player.id, {
         playerId: player.id,
+        shape,
         colorHex: player.color,
         colorInt,
         graphics: reticleGraphics,
         tag: reticleTag,
         x: W * 0.5,
         y: H * 0.5,
+        hasPos: false,
         recoil: 0,
         lockLerp: 0,
         visible: false,
@@ -913,14 +945,22 @@ export class TargetRushScene extends GameScene {
         continue;
       }
 
-      const pt = toScreenPoint(ptr.x, ptr.y, W, H);
-      if (!pt) continue;
+      const rawPt = toScreenPoint(ptr.x, ptr.y, W, H);
+      if (!rawPt) continue;
 
       view.visible = true;
-      view.x = pt.x;
-      view.y = pt.y;
+      if (!view.hasPos || prefersReducedMotion()) {
+        view.x = rawPt.x;
+        view.y = rawPt.y;
+        view.hasPos = true;
+      } else {
+        const smooth = Math.min(1, deltaMs * 0.032);
+        view.x += (rawPt.x - view.x) * smooth;
+        view.y += (rawPt.y - view.y) * smooth;
+      }
+      const pt = { x: view.x, y: view.y };
 
-      const hovered = !stale ? resolveShotHit(this.activeTargets, pt.x, pt.y) : null;
+      const hovered = !stale ? resolveShotHit(this.activeTargets, rawPt.x, rawPt.y) : null;
       const targetLock = hovered ? 1 : 0;
       view.lockLerp += (targetLock - view.lockLerp) * Math.min(1, deltaMs * 0.025);
 
@@ -1062,9 +1102,10 @@ export class TargetRushScene extends GameScene {
     target.aura?.destroy();
     target.aura = undefined;
 
+    const reducedMotion = prefersReducedMotion();
     if (target.kind === "bonus") {
       this.playSound(TARGET_RUSH_ASSETS.audio.bonus.key, 0.65);
-      this.hitStopRemainingMs = HIT_STOP_MS;
+      if (!reducedMotion) this.hitStopRemainingMs = HIT_STOP_MS;
       this.emitBurst(target.x, target.y, 0xfacc15, 22);
       this.rings.push({
         x: target.x,
@@ -1078,9 +1119,11 @@ export class TargetRushScene extends GameScene {
       });
     } else if (target.kind === "penalty") {
       this.playSound(TARGET_RUSH_ASSETS.audio.penalty.key, 0.65);
-      this.hitStopRemainingMs = HIT_STOP_MS;
-      this.penaltyFlashMs = 240;
-      this.cameras?.main?.shake(140, 0.007);
+      if (!reducedMotion) {
+        this.hitStopRemainingMs = HIT_STOP_MS;
+        this.penaltyFlashMs = 240;
+        this.cameras?.main?.shake(140, 0.007);
+      }
       this.emitBurst(target.x, target.y, 0xf43f5e, 18);
       this.rings.push({
         x: target.x,
@@ -1094,7 +1137,7 @@ export class TargetRushScene extends GameScene {
       });
     } else {
       this.playSound(TARGET_RUSH_ASSETS.audio.hit.key, 0.55);
-      if (bullseye) {
+      if (bullseye && !reducedMotion) {
         this.hitStopRemainingMs = HIT_STOP_MS * 0.75;
       }
       this.emitBurst(target.x, target.y, bullseye ? 0xfacc15 : playerColorInt, bullseye ? 18 : 11);

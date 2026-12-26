@@ -9,12 +9,12 @@ export type TargetKind = "fruit" | "golden" | "bomb";
 export type WavePattern = "fan" | "cross" | "shower";
 export type PlayerShape = "circle" | "triangle" | "diamond" | "square";
 
-const PLAYER_SHAPES: readonly PlayerShape[] = ["circle", "triangle", "diamond", "square"];
+const PLAYER_SHAPES: readonly PlayerShape[] = ["circle", "square", "diamond", "triangle"];
 const PLAYER_SHAPE_GLYPHS: Record<PlayerShape, string> = {
   circle: "●",
-  triangle: "▲",
-  diamond: "◆",
   square: "■",
+  diamond: "◆",
+  triangle: "▲",
 };
 
 export function getPlayerShape(index: number): PlayerShape {
@@ -1133,7 +1133,8 @@ export class FruitSlashScene extends GameScene {
 
     const { width: W, height: H } = this.scale;
     const smoothAlpha = prefersReducedMotion() ? 1 : 1 - Math.exp(-Math.max(dtMs, 1) * 0.032);
-    for (const p of this.players) {
+    for (let idx = 0; idx < this.players.length; idx++) {
+      const p = this.players[idx];
       const cursor = this.cursors.get(p.id);
       const ptr = inputAdapter.getPointer(p.id);
       if (!ptr || !cursor) {
@@ -1154,6 +1155,7 @@ export class FruitSlashScene extends GameScene {
       const stale = inputAdapter.isStale(p.id);
       const alpha = stale ? 0.3 : 0.95;
       const colorNum = parseHexColor(p.color);
+      const shape = getPlayerShape(idx);
 
       cursor.trail.push(pt);
       if (cursor.trail.length > 8) cursor.trail.shift();
@@ -1165,15 +1167,39 @@ export class FruitSlashScene extends GameScene {
         }
       }
 
-      g.lineStyle(2.5, colorNum, alpha);
-      g.strokeCircle(pt.x, pt.y, 14);
+      // Draw distinct per-player crosshair shape matching wiiwooh P1-P4 (circle, square, diamond, triangle).
+      const r = 14;
+      const drawOutline = (strokeW: number, col: number, a: number) => {
+        g.lineStyle(strokeW, col, a);
+        if (shape === "circle") {
+          g.strokeCircle(pt.x, pt.y, r);
+        } else if (shape === "square") {
+          g.strokeRoundedRect(pt.x - r, pt.y - r, r * 2, r * 2, 3);
+        } else if (shape === "diamond") {
+          const d = r * 1.2;
+          g.lineBetween(pt.x, pt.y - d, pt.x + d, pt.y);
+          g.lineBetween(pt.x + d, pt.y, pt.x, pt.y + d);
+          g.lineBetween(pt.x, pt.y + d, pt.x - d, pt.y);
+          g.lineBetween(pt.x - d, pt.y, pt.x, pt.y - d);
+        } else {
+          const topY = pt.y - r * 1.25;
+          const botY = pt.y + r * 0.95;
+          const halfW = r * 1.2;
+          g.lineBetween(pt.x, topY, pt.x + halfW, botY);
+          g.lineBetween(pt.x + halfW, botY, pt.x - halfW, botY);
+          g.lineBetween(pt.x - halfW, botY, pt.x, topY);
+        }
+        g.lineBetween(pt.x - 21, pt.y, pt.x - 10, pt.y);
+        g.lineBetween(pt.x + 10, pt.y, pt.x + 21, pt.y);
+        g.lineBetween(pt.x, pt.y - 21, pt.x, pt.y - 10);
+        g.lineBetween(pt.x, pt.y + 10, pt.x, pt.y + 21);
+      };
+
+      drawOutline(5, 0x090c14, alpha * 0.85);
+      drawOutline(2.5, colorNum, alpha);
       g.fillStyle(colorNum, alpha);
       g.fillCircle(pt.x, pt.y, 3.5);
-      g.lineBetween(pt.x - 20, pt.y, pt.x - 10, pt.y);
-      g.lineBetween(pt.x + 10, pt.y, pt.x + 20, pt.y);
-      g.lineBetween(pt.x, pt.y - 20, pt.x, pt.y - 10);
-      g.lineBetween(pt.x, pt.y + 10, pt.x, pt.y + 20);
-      cursor.label.setPosition(pt.x, pt.y - 22).setAlpha(alpha).setVisible(true);
+      cursor.label.setPosition(pt.x, pt.y - 24).setAlpha(alpha).setVisible(true);
     }
   }
 

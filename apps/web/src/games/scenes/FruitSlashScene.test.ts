@@ -413,7 +413,7 @@ describe("FruitSlashScene lifecycle and multiplayer rules", () => {
     const shapes = [0, 1, 2, 3].map((i) => getPlayerShape(i));
     expect(new Set(shapes).size).toBe(4);
     const glyphs = shapes.map((s) => getPlayerShapeGlyph(s));
-    expect(new Set(glyphs).size).toBe(4);
+    expect(glyphs).toEqual(["●", "■", "◆", "▲"]);
     expect(typeof prefersReducedMotion()).toBe("boolean");
 
     const harness = createHarness(PLAYERS, 1_000);

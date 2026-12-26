@@ -550,17 +550,18 @@ export class TargetRushScene extends GameScene {
       .setDepth(61);
 
     this.leadBanner = this.add
-      .text(cx, cy + 57, "", {
-        fontFamily: "system-ui, -apple-system, sans-serif",
-        fontSize: "14px",
+      .text(W * 0.5, Math.max(82, this.scale.height * 0.15), "", {
+        fontFamily: '"Press Start 2P", system-ui, sans-serif',
+        fontSize: "24px",
         fontStyle: "bold",
         color: "#fde047",
-        stroke: "#0f172a",
-        strokeThickness: 4,
+        stroke: "#020617",
+        strokeThickness: 6,
+        align: "center",
       })
       .setOrigin(0.5)
       .setAlpha(0)
-      .setDepth(62);
+      .setDepth(64);
   }
 
   private drawTimerPill(
@@ -877,6 +878,7 @@ export class TargetRushScene extends GameScene {
         this.statusText.setText("FRENZY!").setColor("#fbbf24");
       }
       if (this.timerText) this.timerText.setColor("#fda4af");
+      this.showCenterBanner("FINAL FRENZY!", "#fbbf24");
     }
 
     const pillColor = this.frenzyActive ? 0xf43f5e : ratio <= 0.5 ? 0xf59e0b : 0x38bdf8;
@@ -1155,11 +1157,17 @@ export class TargetRushScene extends GameScene {
 
     this.spawnFloatingPopup(
       target.x,
-      target.y - 26,
+      target.y - 28,
       outcome.label,
       target.kind === "penalty" ? "#fb7185" : target.kind === "bonus" || bullseye ? "#fde047" : "#f8fafc",
-      bullseye || target.kind === "bonus" ? 22 : 18,
+      bullseye || target.kind === "bonus" || target.kind === "penalty" ? 32 : 26,
     );
+    if (prevStreak < 5 && outcome.nextStreak >= 5) {
+      const hotPlayer = this.players.find((p) => p.id === playerId);
+      if (hotPlayer) {
+        this.showCenterBanner(`${hotPlayer.name.toUpperCase()} IS ON FIRE!`, hotPlayer.color || "#fde047");
+      }
+    }
 
     this.tweens.add({
       targets: target.sprite,
@@ -1189,7 +1197,7 @@ export class TargetRushScene extends GameScene {
       if (card) {
         card.streakText.setText("");
         if (prevStreak >= 2) {
-          this.spawnFloatingPopup(card.boxX + card.boxW * 0.5, card.boxY - 12, "STREAK LOST", "#fca5a5", 13);
+          this.spawnFloatingPopup(card.boxX + card.boxW * 0.5, card.boxY - 18, "STREAK LOST", "#fca5a5", 18);
         }
       }
     }
@@ -1418,22 +1426,30 @@ export class TargetRushScene extends GameScene {
   private spawnFloatingPopup(x: number, y: number, text: string, color: string, fontSize: number): void {
     const label = this.add
       .text(x, y, text, {
-        fontFamily: "system-ui, -apple-system, sans-serif",
+        fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
         fontSize: `${fontSize}px`,
         fontStyle: "bold",
         color,
         stroke: "#020617",
-        strokeThickness: 5,
+        strokeThickness: 7,
+        shadow: { offsetX: 0, offsetY: 3, color: "#000000", blur: 4, fill: true },
       })
       .setOrigin(0.5)
       .setDepth(58);
 
     this.tweens.add({
       targets: label,
-      y: y - 44,
+      y: y - 58,
+      scale: { from: 1.22, to: 1 },
+      duration: 1200,
+      ease: "Quad.easeOut",
+    });
+    this.tweens.add({
+      targets: label,
       alpha: 0,
-      duration: 620,
-      ease: "Cubic.easeOut",
+      delay: 720,
+      duration: 480,
+      ease: "Quad.easeIn",
       onComplete: () => label.destroy(),
     });
   }
@@ -1520,30 +1536,35 @@ export class TargetRushScene extends GameScene {
     }
   }
 
-  private showLeadChangeBanner(player: ScenePlayer): void {
+  private showCenterBanner(text: string, color: string): void {
     if (!this.leadBanner) return;
     this.leadBanner
-      .setText(`${player.name.toUpperCase()} TAKES THE LEAD!`)
-      .setColor(player.color || "#fde047")
+      .setText(text)
+      .setColor(color)
       .setAlpha(1)
-      .setScale(0.92);
+      .setScale(0.9);
 
     this.tweens.killTweensOf(this.leadBanner);
     this.tweens.add({
       targets: this.leadBanner,
       scale: 1,
-      duration: 140,
+      duration: 180,
       ease: "Back.easeOut",
       onComplete: () => {
         if (!this.leadBanner?.active) return;
         this.tweens.add({
           targets: this.leadBanner,
           alpha: 0,
-          delay: 1300,
-          duration: 320,
+          delay: 1100,
+          duration: 400,
+          ease: "Quad.easeIn",
         });
       },
     });
+  }
+
+  private showLeadChangeBanner(player: ScenePlayer): void {
+    this.showCenterBanner(`${player.name.toUpperCase()} TAKES THE LEAD!`, player.color || "#fde047");
   }
 
   private finishRound(): void {
@@ -1665,7 +1686,7 @@ export class TargetRushScene extends GameScene {
     const pillColor = this.frenzyActive ? 0xf43f5e : ratio <= 0.5 ? 0xf59e0b : 0x38bdf8;
     if (this.timerText) this.timerText.setPosition(W - 98, 37);
     if (this.statusText) this.statusText.setPosition(W - 98, 75);
-    if (this.leadBanner) this.leadBanner.setPosition(W - 98, 97);
+    if (this.leadBanner) this.leadBanner.setPosition(W * 0.5, Math.max(82, H * 0.15));
     this.drawTimerPill(W - 98, 40, 148, 46, pillColor, ratio);
 
     const players = this.players;

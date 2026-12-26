@@ -16,6 +16,7 @@ vi.mock("phaser", () => {
 });
 
 import Phaser from "phaser";
+import { GameResult } from "@wiiwooh/shared";
 import { inputAdapter } from "../systems/InputAdapter";
 import type { ScenePlayer, SceneScore } from "../types";
 import {
@@ -33,7 +34,10 @@ import {
   computeSwingScoreDelta,
   formatComboBanner,
   formatCountdown,
+  getPlayerShape,
+  getPlayerShapeGlyph,
   parseHexColor,
+  prefersReducedMotion,
   segmentCircleIntersects,
   toScreenPoint,
 } from "./FruitSlashScene";
@@ -403,5 +407,26 @@ describe("FruitSlashScene lifecycle and multiplayer rules", () => {
     expect(loadImg).toHaveBeenCalledTimes(19);
     // slice, bomb, miss, tick, round-end = 5 audio files
     expect(loadAudio).toHaveBeenCalledTimes(5);
+  });
+
+  it("assigns distinct colorblind-safe player shapes, checks reduced motion, and emits valid GameResult schema output", () => {
+    const shapes = [0, 1, 2, 3].map((i) => getPlayerShape(i));
+    expect(new Set(shapes).size).toBe(4);
+    const glyphs = shapes.map((s) => getPlayerShapeGlyph(s));
+    expect(new Set(glyphs).size).toBe(4);
+    expect(typeof prefersReducedMotion()).toBe("boolean");
+
+    const harness = createHarness(PLAYERS, 1_000);
+    harness.scene.init();
+    harness.scene.create();
+    for (let i = 0; i < 15; i++) {
+      harness.scene.update(100 * (i + 1), 100);
+    }
+
+    const emitted = harness.onRoundEnd.mock.calls[0]?.[0] ?? [];
+    const parsed = GameResult.safeParse({
+      results: emitted.map((entry) => ({ ...entry, disconnected: false })),
+    });
+    expect(parsed.success).toBe(true);
   });
 });

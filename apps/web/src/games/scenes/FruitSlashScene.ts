@@ -7,6 +7,32 @@ export type Point2D = { x: number; y: number };
 export type SlashSegment = { x1: number; y1: number; x2: number; y2: number };
 export type TargetKind = "fruit" | "golden" | "bomb";
 export type WavePattern = "fan" | "cross" | "shower";
+export type PlayerShape = "circle" | "triangle" | "diamond" | "square";
+
+const PLAYER_SHAPES: readonly PlayerShape[] = ["circle", "triangle", "diamond", "square"];
+const PLAYER_SHAPE_GLYPHS: Record<PlayerShape, string> = {
+  circle: "●",
+  triangle: "▲",
+  diamond: "◆",
+  square: "■",
+};
+
+export function getPlayerShape(index: number): PlayerShape {
+  const i = Number.isFinite(index) ? Math.abs(Math.floor(index)) % PLAYER_SHAPES.length : 0;
+  return PLAYER_SHAPES[i];
+}
+
+export function getPlayerShapeGlyph(shape: PlayerShape): string {
+  return PLAYER_SHAPE_GLYPHS[shape];
+}
+
+export function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
 
 export const FRUIT_IDS = [1, 2, 3, 4, 5] as const;
 export type FruitId = (typeof FRUIT_IDS)[number];
@@ -115,7 +141,14 @@ type ScoreCard = {
   cardH: number;
 };
 
-type CursorState = { playerId: string; label: Phaser.GameObjects.Text; trail: Point2D[] };
+type CursorState = {
+  playerId: string;
+  label: Phaser.GameObjects.Text;
+  trail: Point2D[];
+  displayX: number;
+  displayY: number;
+  hasPos: boolean;
+};
 
 export function clampScore(score: number): number {
   if (!Number.isFinite(score)) return 0;
@@ -368,7 +401,7 @@ export class FruitSlashScene extends GameScene {
     this.updateEffects(dt, dtMs);
     this.renderBoardLayer();
     this.renderEffects();
-    this.renderCursors();
+    this.renderCursors(dtMs);
     this.renderHud(dtMs);
 
     if (this.remainingMs <= 0) this.finishRound();
@@ -448,14 +481,17 @@ export class FruitSlashScene extends GameScene {
     for (const cur of this.cursors.values()) cur.label.destroy();
     this.cursors.clear();
 
-    for (const p of this.players) {
+    this.players.forEach((p, idx) => {
+      const shapeGlyph = getPlayerShapeGlyph(getPlayerShape(idx));
+      const displayLabel = `${shapeGlyph} ${p.name}`;
+
       this.scoreCards.push({
         playerId: p.id,
         name: p.name,
         color: p.color,
         colorNum: parseHexColor(p.color),
         nameText: this.add
-          .text(0, 0, p.name, { fontFamily: FONT_SANS, fontSize: "14px", fontStyle: "bold", color: p.color })
+          .text(0, 0, displayLabel, { fontFamily: FONT_SANS, fontSize: "14px", fontStyle: "bold", color: p.color })
           .setOrigin(0, 0.5)
           .setDepth(55),
         scoreText: this.add
@@ -488,7 +524,7 @@ export class FruitSlashScene extends GameScene {
       this.cursors.set(p.id, {
         playerId: p.id,
         label: this.add
-          .text(0, 0, p.name, {
+          .text(0, 0, displayLabel, {
             fontFamily: FONT_SANS,
             fontSize: "12px",
             fontStyle: "bold",
@@ -500,8 +536,11 @@ export class FruitSlashScene extends GameScene {
           .setDepth(42)
           .setVisible(false),
         trail: [],
+        displayX: 0,
+        displayY: 0,
+        hasPos: false,
       });
-    }
+    });
   }
 
   private layoutHud(): void {
@@ -624,13 +663,13 @@ export class FruitSlashScene extends GameScene {
 
       if (bombHits > 0) {
         this.streaks.set(player.id, 0);
-        this.hitStopMs = 40;
+        if (!prefersReducedMotion()) this.hitStopMs = 40;
         const card = this.scoreCards.find((c) => c.playerId === player.id);
         if (card) card.bombFlashMs = 450;
         this.playSfx(AUDIO_KEYS.bomb, 0.65);
       } else {
         this.streaks.set(player.id, (this.streaks.get(player.id) ?? 0) + totalFruits);
-        if (totalFruits >= 3 || goldenHits > 0) this.hitStopMs = 35;
+        if (!prefersReducedMotion() && (totalFruits >= 3 || goldenHits > 0)) this.hitStopMs = 35;
         this.playSfx(AUDIO_KEYS.slice, 0.55);
       }
 
@@ -796,10 +835,12 @@ export class FruitSlashScene extends GameScene {
       });
     }
 
-    this.cameras?.main?.shake?.(240, 0.014);
-    if (this.flashRect) {
-      this.flashRect.setAlpha(0.3);
-      this.tweens?.add({ targets: this.flashRect, alpha: 0, duration: 260, ease: "Quad.easeOut" });
+    if (!prefersReducedMotion()) {
+      this.cameras?.main?.shake?.(240, 0.014);
+      if (this.flashRect) {
+        this.flashRect.setAlpha(0.3);
+        this.tweens?.add({ targets: this.flashRect, alpha: 0, duration: 260, ease: "Quad.easeOut" });
+      }
     }
   }
 
@@ -1064,12 +1105,13 @@ export class FruitSlashScene extends GameScene {
     }
   }
 
-  private renderCursors(): void {
+  private renderCursors(dtMs: number): void {
     const g = this.cursorGraphics;
     if (!g) return;
     g.clear();
 
     const { width: W, height: H } = this.scale;
+    const smoothAlpha = prefersReducedMotion() ? 1 : 1 - Math.exp(-Math.max(dtMs, 1) * 0.032);
     for (const p of this.players) {
       const cursor = this.cursors.get(p.id);
       const ptr = inputAdapter.getPointer(p.id);
@@ -1078,7 +1120,16 @@ export class FruitSlashScene extends GameScene {
         continue;
       }
 
-      const pt = toScreenPoint(ptr.x, ptr.y, W, H);
+      const rawPt = toScreenPoint(ptr.x, ptr.y, W, H);
+      if (!cursor.hasPos) {
+        cursor.displayX = rawPt.x;
+        cursor.displayY = rawPt.y;
+        cursor.hasPos = true;
+      } else {
+        cursor.displayX += (rawPt.x - cursor.displayX) * smoothAlpha;
+        cursor.displayY += (rawPt.y - cursor.displayY) * smoothAlpha;
+      }
+      const pt = { x: cursor.displayX, y: cursor.displayY };
       const stale = inputAdapter.isStale(p.id);
       const alpha = stale ? 0.3 : 0.95;
       const colorNum = parseHexColor(p.color);

@@ -356,15 +356,16 @@ export class FruitSlashScene extends GameScene {
       .setDepth(55);
 
     this.statusText = this.add
-      .text(W - 98, 80, "", {
+      .text(W / 2, Math.max(82, H * 0.16), "", {
         fontFamily: FONT_PIXEL,
-        fontSize: "12px",
+        fontSize: "24px",
         color: "#FBBF24",
         stroke: "#090C14",
-        strokeThickness: 4,
+        strokeThickness: 6,
+        align: "center",
       })
       .setOrigin(0.5)
-      .setDepth(55)
+      .setDepth(58)
       .setAlpha(0);
 
     this.layoutBackground();
@@ -546,7 +547,7 @@ export class FruitSlashScene extends GameScene {
   private layoutHud(): void {
     const { width: W, height: H } = this.scale;
     this.timerText?.setPosition(W - 98, 40);
-    this.statusText?.setPosition(W - 98, 80);
+    this.statusText?.setPosition(W / 2, Math.max(82, H * 0.16));
 
     const count = this.scoreCards.length;
     if (count === 0) return;
@@ -582,13 +583,20 @@ export class FruitSlashScene extends GameScene {
     this.statusText.setText(text).setColor(color).setAlpha(1).setScale(1);
     this.tweens?.add({
       targets: this.statusText,
-      scale: { from: 0.85, to: 1.12 },
-      duration: 240,
+      scale: { from: 0.88, to: 1.08 },
+      duration: 260,
       yoyo: true,
-      onComplete: () => {
-        if (!persist) this.statusText?.setAlpha(0);
-      },
+      ease: "Back.easeOut",
     });
+    if (!persist) {
+      this.tweens?.add({
+        targets: this.statusText,
+        alpha: 0,
+        delay: 950,
+        duration: 420,
+        ease: "Quad.easeIn",
+      });
+    }
   }
 
   private handleCountdownTicks(): void {
@@ -668,7 +676,12 @@ export class FruitSlashScene extends GameScene {
         if (card) card.bombFlashMs = 450;
         this.playSfx(AUDIO_KEYS.bomb, 0.65);
       } else {
-        this.streaks.set(player.id, (this.streaks.get(player.id) ?? 0) + totalFruits);
+        const nextStreak = (this.streaks.get(player.id) ?? 0) + totalFruits;
+        const prevStreak = this.streaks.get(player.id) ?? 0;
+        this.streaks.set(player.id, nextStreak);
+        if (prevStreak < 5 && nextStreak >= 5) {
+          this.showStatusBanner(`${player.name} IS ON FIRE!`, player.color, false);
+        }
         if (!prefersReducedMotion() && (totalFruits >= 3 || goldenHits > 0)) this.hitStopMs = 35;
         this.playSfx(AUDIO_KEYS.slice, 0.55);
       }
@@ -858,27 +871,35 @@ export class FruitSlashScene extends GameScene {
     goldenHits: number,
     playerColor: string,
   ): void {
+    const isBig = totalFruits >= 2 || bombHits > 0 || goldenHits > 0;
     const label = bombHits > 0 ? `${delta} BOOM!` : formatComboBanner(totalFruits, delta, goldenHits);
     const color = bombHits > 0 ? "#FF5A5F" : totalFruits >= 2 || goldenHits > 0 ? "#FBBF24" : playerColor;
     const popup = this.add
       .text(x, y, label, {
         fontFamily: FONT_MONO,
-        fontSize: totalFruits >= 2 || bombHits > 0 || goldenHits > 0 ? "24px" : "21px",
+        fontSize: isBig ? "34px" : "28px",
         fontStyle: "bold",
         color,
         stroke: "#090C14",
-        strokeThickness: 5,
+        strokeThickness: 7,
+        shadow: { offsetX: 0, offsetY: 3, color: "#000000", blur: 4, fill: true },
       })
       .setOrigin(0.5)
-      .setDepth(48);
+      .setDepth(56);
 
     this.tweens?.add({
       targets: popup,
-      y: y - 62,
-      scale: { from: 1.2, to: 1 },
+      y: y - 66,
+      scale: { from: isBig ? 1.28 : 1.18, to: 1 },
+      duration: 1_200,
+      ease: "Quad.easeOut",
+    });
+    this.tweens?.add({
+      targets: popup,
       alpha: 0,
-      duration: 720,
-      ease: "Cubic.easeOut",
+      delay: 720,
+      duration: 480,
+      ease: "Quad.easeIn",
       onComplete: () => popup.destroy(),
     });
   }

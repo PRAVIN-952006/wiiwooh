@@ -6,12 +6,12 @@ import { GameScene } from "./GameScene";
 export type TargetKind = "normal" | "bonus" | "penalty";
 export type PlayerShape = "circle" | "triangle" | "diamond" | "square";
 
-const PLAYER_SHAPES: readonly PlayerShape[] = ["circle", "triangle", "diamond", "square"];
+const PLAYER_SHAPES: readonly PlayerShape[] = ["circle", "square", "diamond", "triangle"];
 const PLAYER_SHAPE_GLYPHS: Record<PlayerShape, string> = {
   circle: "●",
-  triangle: "▲",
-  diamond: "◆",
   square: "■",
+  diamond: "◆",
+  triangle: "▲",
 };
 
 export function getPlayerShape(index: number): PlayerShape {
@@ -94,6 +94,7 @@ interface ReticleView {
   shape: PlayerShape;
   colorHex: string;
   colorInt: number;
+  sprite: Phaser.GameObjects.Image;
   graphics: Phaser.GameObjects.Graphics;
   tag: Phaser.GameObjects.Text;
   x: number;
@@ -172,6 +173,10 @@ export const TARGET_RUSH_ASSETS = {
     penaltyHit: { key: "tr-penalty-hit", path: "/assets/target-rush/sprites/target-penalty-hit.png" },
     penaltyMiss: { key: "tr-penalty-miss", path: "/assets/target-rush/sprites/target-penalty-miss.png" },
     fireFlash: { key: "tr-fire-flash", path: "/assets/target-rush/sprites/fire-flash.png" },
+    crosshairP1: { key: "tr-crosshair-p1", path: "/assets/target-rush/sprites/crosshair-p1.png" },
+    crosshairP2: { key: "tr-crosshair-p2", path: "/assets/target-rush/sprites/crosshair-p2.png" },
+    crosshairP3: { key: "tr-crosshair-p3", path: "/assets/target-rush/sprites/crosshair-p3.png" },
+    crosshairP4: { key: "tr-crosshair-p4", path: "/assets/target-rush/sprites/crosshair-p4.png" },
   },
   audio: {
     fire: { key: "tr-sfx-fire", path: "/assets/target-rush/audio/fire.ogg" },
@@ -673,6 +678,17 @@ export class TargetRushScene extends GameScene {
         isActive: false,
       });
 
+      const crosshairKeys = [
+        TARGET_RUSH_ASSETS.sprites.crosshairP1.key,
+        TARGET_RUSH_ASSETS.sprites.crosshairP2.key,
+        TARGET_RUSH_ASSETS.sprites.crosshairP3.key,
+        TARGET_RUSH_ASSETS.sprites.crosshairP4.key,
+      ] as const;
+      const reticleSprite = this.add
+        .image(W * 0.5, H * 0.5, crosshairKeys[idx % crosshairKeys.length])
+        .setScale(0.38)
+        .setDepth(56)
+        .setVisible(false);
       const reticleGraphics = this.add.graphics().setDepth(55);
       const reticleTag = this.add
         .text(W * 0.5, H * 0.5, `${shapeGlyph} ${player.name}`, {
@@ -684,7 +700,7 @@ export class TargetRushScene extends GameScene {
           padding: { x: 4, y: 1 },
         })
         .setOrigin(0.5, 1)
-        .setDepth(56)
+        .setDepth(57)
         .setVisible(false);
 
       this.reticles.set(player.id, {
@@ -692,6 +708,7 @@ export class TargetRushScene extends GameScene {
         shape,
         colorHex: player.color,
         colorInt,
+        sprite: reticleSprite,
         graphics: reticleGraphics,
         tag: reticleTag,
         x: W * 0.5,
@@ -942,6 +959,7 @@ export class TargetRushScene extends GameScene {
 
       if (!ptr) {
         view.visible = false;
+        view.sprite.setVisible(false);
         view.graphics.clear();
         view.tag.setVisible(false);
         continue;
@@ -966,47 +984,32 @@ export class TargetRushScene extends GameScene {
       const targetLock = hovered ? 1 : 0;
       view.lockLerp += (targetLock - view.lockLerp) * Math.min(1, deltaMs * 0.025);
 
-      const alpha = stale ? 0.32 : 0.96;
-      const baseRadius = 20 - view.lockLerp * 3.5 + view.recoil * 10;
-      const tick = 10 - view.lockLerp * 1.5 + view.recoil * 4;
-      const accentColor =
-        hovered?.target.kind === "penalty"
-          ? 0xf43f5e
-          : hovered?.target.kind === "bonus" || hovered?.bullseye
-            ? 0xfacc15
-            : view.colorInt;
+      const alpha = stale ? 0.32 : 0.98;
+      const spriteScale = 0.38 - view.lockLerp * 0.04 + view.recoil * 0.12;
+      const halfSize = 80 * spriteScale;
+
+      view.sprite
+        .setPosition(pt.x, pt.y)
+        .setScale(spriteScale)
+        .setAlpha(alpha)
+        .setVisible(true);
 
       const g = view.graphics;
       g.clear();
-      g.lineStyle(4.5, 0x020617, alpha * 0.85);
-      g.strokeCircle(pt.x, pt.y, baseRadius);
-      g.lineStyle(2.6, accentColor, alpha);
-      g.strokeCircle(pt.x, pt.y, baseRadius);
-
       if (hovered) {
-        const outerPulse = baseRadius + 6.5 + Math.sin(this.elapsedMs * 0.018) * 1.8;
-        g.lineStyle(1.6, accentColor, alpha * 0.58);
+        const accentColor =
+          hovered.target.kind === "penalty"
+            ? 0xf43f5e
+            : hovered.target.kind === "bonus" || hovered.bullseye
+              ? 0xfacc15
+              : view.colorInt;
+        const outerPulse = halfSize + 4 + Math.sin(this.elapsedMs * 0.018) * 2;
+        g.lineStyle(2.2, accentColor, alpha * 0.72);
         g.strokeCircle(pt.x, pt.y, outerPulse);
       }
 
-      const gap = 6 + view.recoil * 3;
-      g.lineStyle(4, 0x020617, alpha * 0.8);
-      g.lineBetween(pt.x - baseRadius - tick, pt.y, pt.x - gap, pt.y);
-      g.lineBetween(pt.x + gap, pt.y, pt.x + baseRadius + tick, pt.y);
-      g.lineBetween(pt.x, pt.y - baseRadius - tick, pt.x, pt.y - gap);
-      g.lineBetween(pt.x, pt.y + gap, pt.x, pt.y + baseRadius + tick);
-
-      g.lineStyle(2.4, accentColor, alpha);
-      g.lineBetween(pt.x - baseRadius - tick, pt.y, pt.x - gap, pt.y);
-      g.lineBetween(pt.x + gap, pt.y, pt.x + baseRadius + tick, pt.y);
-      g.lineBetween(pt.x, pt.y - baseRadius - tick, pt.x, pt.y - gap);
-      g.lineBetween(pt.x, pt.y + gap, pt.x, pt.y + baseRadius + tick);
-
-      g.fillStyle(0xffffff, alpha);
-      g.fillCircle(pt.x, pt.y, hovered?.bullseye ? 3.5 : 2.8);
-
       view.tag
-        .setPosition(pt.x, pt.y - baseRadius - 10)
+        .setPosition(pt.x, pt.y - halfSize - 6)
         .setAlpha(alpha)
         .setVisible(true);
     }
@@ -1747,6 +1750,7 @@ export class TargetRushScene extends GameScene {
     this.activeTargets = [];
 
     for (const reticle of this.reticles.values()) {
+      reticle.sprite.destroy();
       reticle.graphics.destroy();
       reticle.tag.destroy();
     }

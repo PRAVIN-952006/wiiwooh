@@ -294,18 +294,20 @@ describe("TargetRushScene lifecycle & 4-player gameplay", () => {
     inputAdapter.reset();
   });
 
-  it("preloads background, all 10 gameplay sprites, and all 6 audio files without loading crosshair-p* files", () => {
+  it("preloads background, all gameplay and official per-player crosshair sprites, and all 6 audio files", () => {
     const { scene } = createHarnessScene(fourPlayers);
     scene.preload();
 
     const loadedImages = (scene.load.image as ReturnType<typeof vi.fn>).mock.calls;
     const loadedAudio = (scene.load.audio as ReturnType<typeof vi.fn>).mock.calls;
+    const loadedPaths = loadedImages.map(([, path]) => String(path));
 
     expect(loadedImages.length).toBe(1 + Object.keys(TARGET_RUSH_ASSETS.sprites).length);
     expect(loadedAudio.length).toBe(Object.keys(TARGET_RUSH_ASSETS.audio).length);
-    for (const [, path] of loadedImages) {
-      expect(String(path)).not.toContain("crosshair-p");
-    }
+    expect(loadedPaths).toContain("/assets/target-rush/sprites/crosshair-p1.png");
+    expect(loadedPaths).toContain("/assets/target-rush/sprites/crosshair-p2.png");
+    expect(loadedPaths).toContain("/assets/target-rush/sprites/crosshair-p3.png");
+    expect(loadedPaths).toContain("/assets/target-rush/sprites/crosshair-p4.png");
   });
 
   it("scores 4 players independently across normal, bonus, and penalty targets and blocks double hits", () => {
@@ -454,7 +456,7 @@ describe("TargetRushScene lifecycle & 4-player gameplay", () => {
   it("assigns distinct colorblind-safe shapes, respects reduced-motion, and matches shared GameResult schema", () => {
     const shapes = [0, 1, 2, 3].map((i) => getPlayerShape(i));
     expect(new Set(shapes).size).toBe(4);
-    expect(shapes.map(getPlayerShapeGlyph)).toEqual(["●", "▲", "◆", "■"]);
+    expect(shapes.map(getPlayerShapeGlyph)).toEqual(["●", "■", "◆", "▲"]);
     expect(typeof prefersReducedMotion()).toBe("boolean");
 
     const { scene, onRoundEnd, timers } = createHarnessScene(fourPlayers, 10_000);

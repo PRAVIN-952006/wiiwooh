@@ -16,13 +16,18 @@ wiiwooh is a browser-based motion arcade. Open the host page on a computer, scan
 - Room server: player identity, reconnect, state machine, validation
 - Shared event contract with Zod schemas
 - `/dev/mock`: test game input with your mouse and keyboard, no phone needed
+- `/play`: join, motion permission, calibration, tilt pointer and Fire button (basic version)
+- `/dev/controller`: preview of the controller screens
+- **Fruit Slash** and **Target Rush**, playable on `/dev/mock`
+
+Note: A full phone-to-game round does not work yet.
 
 ## Planned
 
-- Phone controller flow: motion permission, calibration, recenter, sensitivity
-- Two games: **Fruit Slash** (swing your phone) and **Target Rush** (tilt to aim, tap to fire)
-- Party mode (individual scores) and, if time permits, co-op
-- Host lobby, results screen and local high scores
+- Host page launching the games, game picker and results screen
+- Swing from a real phone
+- Connecting the motion engine package and post-setup screens to `/play`
+- Co-op and local high scores
 
 ## Quick start
 
@@ -60,7 +65,7 @@ apps/web                 React app (host screen, controller, games)
 apps/server              Express + Socket.IO room server
 packages/shared          Event names, Zod schemas, constants
 packages/motion-engine   Sensors, calibration, pointer, swing, smoothing
-contributors/            Contributor files (see Issue #0)
+contributors/            Contributor files (see the onboarding issue)
 design/                  Logo and screen designs
 ```
 
